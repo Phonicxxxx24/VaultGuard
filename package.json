@@ -1,0 +1,36 @@
+{
+  "name": "vaultguard-squads-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VaultGuard — Liquidity-Aware Squads v4 Treasury Policy Agent",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "check:secrets": "tsx scripts/check-secrets.ts",
+    "scan:history": "tsx scripts/scan-history.ts",
+    "verify:clean": "tsx scripts/verify-clean.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "setup:devnet": "tsx scripts/setup-devnet.ts",
+    "demo:reset": "tsx scripts/demo-reset.ts",
+    "doctor": "tsx scripts/doctor.ts",
+    "smoke:coingecko": "tsx scripts/smoke-coingecko.ts",
+    "smoke:mcp": "tsx scripts/smoke-mcp.ts",
+    "dev:daemon": "npm run dev --workspace=apps/daemon",
+    "dev:mcp": "npm run dev --workspace=apps/mcp-server",
+    "dev:web": "npm run dev --workspace=apps/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}

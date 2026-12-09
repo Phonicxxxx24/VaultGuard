@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "mode": "devnet",
+  "monthlyBurnUsd": 50000,
+  "policy": {
+    "minStableRunwayMonths": 6.0,
+    "maxSingleVolatileWeight": 0.35,
+    "maxImpactPerTranche": 0.015,
+    "maxDailyVolumeShare": 0.05,
+    "minPoolLiquidityUsd": 50000,
+    "maxTop10HolderPct": 60,
+    "minGtScore": 40,
+    "maxSpotPoolDivergencePct": 0.05
+  },
+  "stablecoinMints": [
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+  ],
+  "devnetFeedMappings": [
+    {
+      "symbol": "SOL",
+      "name": "Solana",
+      "devnetMint": "So11111111111111111111111111111111111111112",
+      "mainnetCoinGeckoMint": "So11111111111111111111111111111111111111112",
+      "decimals": 9,
+      "isStablecoin": false
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin (Devnet Sandbox)",
+      "devnetMint": "",
+      "mainnetCoinGeckoMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "decimals": 6,
+      "isStablecoin": true
+    },
+    {
+      "symbol": "WIF",
+      "name": "dogwifhat (Devnet Sandbox Volatile Asset)",
+      "devnetMint": "",
+      "mainnetCoinGeckoMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "decimals": 6,
+      "isStablecoin": false
+    }
+  ]
+}

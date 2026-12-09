@@ -1,0 +1,35 @@
+{
+  "name": "@vaultguard/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node -e \"import('node:fs').then(fs => fs.rmSync('.next-dev', { recursive: true, force: true }))\"",
+    "dev": "node scripts/run-next.mjs dev",
+    "prebuild": "node -e \"import('node:fs').then(fs => fs.rmSync('.next', { recursive: true, force: true }))\"",
+    "build": "next build",
+    "start": "node scripts/run-next.mjs start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vaultguard/core": "*",
+    "dotenv": "^18.0.10",
+    "lucide-react": "^1.88.0",
+    "next": "^15.5.29",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.25.0",
+    "eslint-config-next": "15.5.29",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.2"
+  }
+}
