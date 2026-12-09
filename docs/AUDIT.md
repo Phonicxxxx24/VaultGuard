@@ -1,16 +1,16 @@
-# VaultGuard Repository Audit (Updated After Part 4)
+# VaultGuard Repository Audit (Updated After Part 5)
 
 **Audit Date:** 2026-12-09 UTC  
-**Scope:** Part 1 baseline audit updated with Part 2 (`A1`–`A11`), Part 3 (`B1`–`B6`), and Part 4 (`C1`–`C4`) fixes verified. (`D1`–`H1` untouched for Parts 5–7.)
+**Scope:** Part 1 baseline audit updated with Part 2 (`A1`–`A11`), Part 3 (`B1`–`B6`), Part 4 (`C1`–`C4`), ENV Simplification, and Part 5 (`D1`–`D3`, `G1`–`G2`) fixes verified. (`E1`, `F1`–`F2`, `H1` untouched for Parts 6–7.)
 
 ## Fix Plan Legend (Parts 2–7)
 
 - **Part 2 (`A1`–`A11`):** Core math/policy/receipts, CoinGecko & Solana RPC `UNAVAILABLE` stale fallback, `globalThis` limiter/cache hygiene, guardrail proof details, Explorer helper, Mainnet Read Mode validation/UI, Stage 2 benchmark fix.
 - **Part 3 (`B1`–`B6`):** Multi-process `RunStore` + `DATA_DIR` atomic persistence, `PUBLIC_ACTIONS` / `x-demo-token` / Operator Unlock / `/api/admin/reset`, web per-IP rate limit + proxy handling, MCP `dryRun` & proxy rate limit, CoinGecko failing-client fallback + test, `SOLANA_RPC_URL` & `check:secrets` hardening.
 - **Part 4 (`C1`–`C4`):** Daemon Telegram state-transition alerts & persisted alert state, compact alert formatting, `TELEGRAM_ALLOWED_CHAT_IDS` + unit test, duplicate-poller guard (`TELEGRAM_POLLING_ENABLED` + lockfile).
-- **Part 5 (`D1`–`D3`):** Git repository initialization, `.gitattributes`, `scan:history` over full git history, `verify:clean` & cross-platform verification.
-- **Part 6 (`F1`–`F2`, `G1`–`G2`):** `/api/health` on web and MCP, Dockerfiles, `docker-compose.yml`, Caddy HTTPS, `DATA_DIR` volume, `.env.production.example`, pinned Node version, idempotent `setup:devnet`, `doctor` script.
-- **Part 7 (`E1`, `H1`):** `README.md` completion (env vars, honest limitations, live URL, demo video link) and console plain-English summary banner + jargon tooltips.
+- **Part 5 (`D1`–`D3`, `G1`–`G2`):** Git repository initialization, `.gitattributes`, `package-lock.json` committed, `scan:history` over full git history, cross-platform `verify:clean`, idempotent `setup:devnet`, `doctor` with live RPC & CoinGecko reachability/auth checks.
+- **Part 6 (`F1`–`F2`):** `/api/health` on web and MCP, Dockerfiles, `docker-compose.yml`, Caddy HTTPS, `DATA_DIR` volume, pinned Node version.
+- **Part 7 (`E1`, `H1`):** `README.md` honest limitations, live URL, demo video link, and console plain-English summary banner + jargon tooltips.
 
 ---
 
@@ -39,15 +39,30 @@
 | C2 | PASS | `packages/core/src/notify/telegram.ts:146-228` (`formatCompactTelegramAlert`, `getConsolePublicUrl`) formats compact notifications with `policyStatus`, Paper vs. Realizable USD, Stable Runway, `"N receipts, bundle <short hash>"` (no raw receipt ID wall), Console + Explorer links, and CoinGecko attribution; used across `apps/daemon/src/alerts.ts:92-241`, `apps/daemon/src/telegramBot.ts:143-147` (`formatReceiptFooter`), `apps/web/src/app/api/propose/route.ts:149-167`, and `apps/web/src/app/api/signers/execute/route.ts:286-302`. Verified in `packages/core/test/telegram.test.ts` (`C2`) and `apps/daemon/test/part4Daemon.test.ts`. | Fixed (Part 4) |
 | C3 | PASS | `apps/daemon/src/telegramBot.ts:342-393` (`parseAllowedTelegramChatIds`, `processTelegramUpdate`) strictly enforces `TELEGRAM_ALLOWED_CHAT_IDS` CSV allowlist for every command (`/help`, `/start`, `/status`, `/news`, `/tranches`, `/proposals`, unknown) and rejects unauthorized or empty-allowlist chats. Verified in `apps/daemon/test/part4Daemon.test.ts` (`C3`). | Fixed (Part 4) |
 | C4 | PASS | `apps/daemon/src/telegramBot.ts:427-720` adds `isTelegramPollingEnabled` (`TELEGRAM_POLLING_ENABLED`), exclusive `O_EXCL` PID+timestamp lockfile `telegram-poller.lock` (`acquireTelegramPollingLock` with dead-PID/expired-timestamp stale recovery and heartbeat refresh), and immediate fail-fast on duplicate lock or Telegram HTTP `409 Conflict`; `.env.example:35-42` and `telegramBot.ts:593-597` document using separate `TELEGRAM_BOT_TOKEN` values for dev and prod. Verified in `apps/daemon/test/part4Daemon.test.ts` (`C4`). | Fixed (Part 4) |
-| D1 | FAIL | `package.json:14-26` has no `scan:history` script, `scripts/` has no history scanner, and the directory is not a git repository (`git status` exited 1: `fatal: not a git repository`). | Part 5 |
-| D2 | PARTIAL | PASS: `.gitignore:1-17` covers `.env`, `.env.*`, `.env.local`, `.env.*.local`, `keys/`, `*.keypair.json`, `data/runtime/`, `.next/`, `node_modules/`; `package-lock.json` exists on disk. FAIL: `.gitattributes` is missing and no `.git` repository / commits exist so `package-lock.json` is not committed. | Part 5 |
-| D3 | FAIL | `package.json:14-26` has no `verify:clean` script; `scripts/smoke-mcp.ts:114-122` requires populated `.env` (cannot pass on a fresh clone without keys), although existing npm scripts (`package.json:14-26`, `apps/web/package.json:7,9`) use cross-platform `tsx`/`node -e`. | Part 5 |
+| D1 | PASS | `package.json:16` (`"scan:history": "tsx scripts/scan-history.ts"`) and `scripts/scan-history.ts:1-203` stream `git log --all -p` (plus `gitleaks`/`trufflehog` when installed) checking CoinGecko keys, secret keys, PEM headers, keyed RPC URLs, and Telegram tokens without rewriting history. Verified via `npm run scan:history` (`0 secret findings` across full commit history). | Fixed (Part 5) |
+| D2 | PASS | `.gitignore:1-19` covers `.env`, `.env.*`, `keys/`, `*.keypair.json`, `data/runtime/`, `.next/`, `node_modules/`, `policy.config.json`, `*.tsbuildinfo`; `.gitattributes:1` enforces `* text=auto eol=lf`; initialized local git repository (`main`) and committed clean baseline including `package-lock.json` (`git ls-files` verified by `check:secrets`). | Fixed (Part 5) |
+| D3 | PASS | `package.json:17` (`"verify:clean": "tsx scripts/verify-clean.ts"`) and `scripts/verify-clean.ts:1-151` clone `HEAD` into an isolated temp directory with sanitized env (`VAULTGUARD_SKIP_DOTENV=1`) and run `npm ci`, `npm run check:secrets`, `npx tsc --noEmit`, `npm test`, and `npm run build --workspace=apps/web` cross-platform. Verified exit `0` against `HEAD`. | Fixed (Part 5) |
 | E1 | PARTIAL | PASS: `README.md:46-70,74-90,94-120,180-190` includes run commands, `How CoinGecko API is Used`, and `How Solana is Used`; CoinGecko attribution links to `https://www.coingecko.com/en/api` on `/` (`apps/web/src/app/page.tsx:269-275,320-326,699-705`) and `/console` (`apps/web/src/components/TreasuryStatusHeader.tsx:180-188`, `apps/web/src/app/console/page.tsx:661-669`, `apps/web/src/components/DataReceiptsDrawer.tsx:195-203`). FAIL: `README.md` lacks a complete env-vars reference, an honest limitations section, a live deployment URL, and a real demo video URL (`README.md:196` has `[TBD — Add Demo Video URL Here]`). | Part 7 |
 | F1 | PARTIAL | PASS: `apps/mcp-server/src/index.ts:181-190` serves `GET /health` with no secrets. FAIL: `apps/web/src/app/api/` has no `/api/health` route (`health/route.ts`), and MCP serves `/health` rather than `/api/health`. | Part 6 |
 | F2 | FAIL | Root and apps lack `Dockerfile`(s), `docker-compose.yml`, Caddy HTTPS config, restart policy, `DATA_DIR` volume, `.env.production.example`, and pinned Node version (`.nvmrc`/`.node-version`; `package.json:12` only specifies `>=20.0.0`). | Part 6 |
-| G1 | FAIL | `scripts/setup-devnet.ts:167,236,278-291,346-356` reuses `keys/*.keypair.json` (`lines 34-46`), but unconditionally generates a new `multisigCreateKey`, creates a new Squads v4 multisig, creates two new SPL mints, and overwrites `.env` + `policy.config.json` on every invocation instead of idempotently verifying/reusing existing state. | Part 6 |
-| G2 | FAIL | No `doctor` script exists in `package.json` or `scripts/`. | Part 6 |
+| G1 | PASS | `scripts/setup-devnet.ts:36-360` persists all Devnet keypairs (`humanSigner1`, `humanSigner2`, `agentProposer`, `settlementWallet`, `multisigCreateKey`) in `keys/`, retries Devnet airdrops with backoff (`tryAirdropWithRetry`), idempotently verifies/reuses existing Squads v4 Multisig & Vault 0 (creating 2-of-3 with `Initiate`-only mask=1 agent only when missing), reuses Devnet SPL mints and tops up only shortfall balances, writes `.env` atomically without printing secrets, and syncs `policy.config.json`. Verified live against Devnet `7T4ez5ZeAbZD1W3P2MVnDEM3JQVmMFFCavVwsQ86SNyE` (`exit 0`). | Fixed (Part 5) |
+| G2 | PASS | `package.json:21` (`"doctor": "tsx scripts/doctor.ts"`) and `scripts/doctor.ts:36-410` verify Node `>=20.0.0`, required/optional env vars, `keys/*.keypair.json` + env secret key parsing, writable `DATA_DIR`, `PORT` precedence, live Solana Mainnet/Devnet RPC slots + Squads Multisig reachability, and live CoinGecko SDK reachability/auth (`client.key.get` / `simple.price.get`) with PASS/INFO/WARN/FAIL status and zero printed secrets. Verified exit `0` both with full `.env` and in isolated 1-key mode. | Fixed (Part 5) |
 | H1 | FAIL | `apps/web/src/app/console/page.tsx` has no top-level plain-English summary banner (only a technical `Deterministic Brief Summary` card inside `apps/web/src/components/AgentTraceConsole.tsx:221-248`); `RunwayRealityCard.tsx`, `PolicyRulesPanel.tsx`, `TreasuryStatusHeader.tsx`, and `ProposalsList.tsx` have zero tooltips explaining domain jargon (`q × p`, `R_i = L_i ÷ 2`, `Hidden Liquidity Haircut`, `EXIT_RISK`, `GT Score`, `PRICE_DIVERGENCE`, `Effective Daily Vol`, `Mask 1`, `Vault 0 PDA`, etc.). | Part 7 |
+
+---
+
+## Part 5 Verification Gate Results
+
+1. **`npm run scan:history`** — **PASS (exit 0)**
+   - Output: `History scan PASSED: 0 secret findings across full git commit history (engine=git-log-stream).`
+2. **`npm run verify:clean`** — **PASS (exit 0)**
+   - Cloned committed `HEAD` to isolated temp dir, ran `npm ci` (`542 packages`), `npm run check:secrets` (`0 findings across 108 tracked files`), `npx tsc --noEmit`, `npm test` (`54` tests passed across `@vaultguard/core` 34, `@vaultguard/daemon` 3, `@vaultguard/mcp-server` 4, `@vaultguard/web` 13), and `npm run build --workspace=apps/web`.
+3. **`npm run doctor`** — **PASS (exit 0)**
+   - Live `.env`: verified Node `v24.14.1`, CoinGecko auth (`client.key.get()`), Mainnet RPC (`slot=479480312`), Devnet RPC + Squads Multisig (`7T4ez5ZeAbZD1W3P2MVnDEM3JQVmMFFCavVwsQ86SNyE`), and `4/4` keypair files without printing secrets.
+   - 1-key isolated check (`COINGECKO_PRO_API_KEY` only): verified `Summary: ok=true | mainnetReady=true | devnetReady=false` (`exit 0`).
+4. **`npm run setup:devnet` (idempotent re-run)** — **PASS (exit 0)**
+   - Reused `keys/` keypairs, reused existing Devnet Squads v4 Multisig `7T4ez5ZeAbZD1W3P2MVnDEM3JQVmMFFCavVwsQ86SNyE` (`mask=1`), reused existing Devnet mints, topped up only Volatile shortfall (`+417,227.001`), and wrote `.env` without printing secrets.
+5. **`npm run check:secrets` & `npx tsc --noEmit`** — **PASS (exit 0)**
 
 ---
 
