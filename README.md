@@ -1,6 +1,6 @@
 # VaultGuard — Liquidity-Aware Squads v4 Treasury Policy Agent
 
-<img width="1873" height="1056" alt="Screenshot 2026-12-11 235142" src="https://github.com/user-attachments/assets/f19659e1-15f0-491d-95fb-5fb8c9917d44" />
+<img width="1609" height="874" alt="Screenshot 2026-12-11 235142" src="https://github.com/user-attachments/assets/53977be4-eddb-4ddd-906a-2445fad96128" />
 
 > **Track:** Superteam Earn × CoinGecko — **Long Tail: AI Agents with CoinGecko Data**  
 > **Stack:** TypeScript (strict), Next.js 15 (App Router), Tailwind CSS, `@coingecko/coingecko-typescript`, `@sqds/multisig` (Squads v4), `@solana/web3.js`, `@solana/spl-token`, `@modelcontextprotocol/sdk`, Zod, Vitest.
