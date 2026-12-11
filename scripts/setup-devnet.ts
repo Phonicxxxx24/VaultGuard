@@ -211,7 +211,10 @@ async function main(): Promise<void> {
 
   let human1Balance = await connection.getBalance(humanSigner1.publicKey);
   if (human1Balance < minHuman1Lamports + minAgentLamports + minHuman2Lamports) {
-    await tryAirdropWithRetry(connection, humanSigner1.publicKey, 1.5, 'humanSigner1');
+    const ok = await tryAirdropWithRetry(connection, humanSigner1.publicKey, 1.5, 'humanSigner1');
+    if (!ok) {
+      await tryAirdropWithRetry(connection, humanSigner1.publicKey, 1.0, 'humanSigner1', 2);
+    }
     human1Balance = await connection.getBalance(humanSigner1.publicKey);
   }
 

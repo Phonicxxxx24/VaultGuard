@@ -2,7 +2,7 @@
 
 VaultGuard keeps `.env.example` minimal (`COINGECKO_PRO_API_KEY` and `COINGECKO_ENV`). Every other setting either uses a safe code default or is populated automatically by `npm run setup:devnet`.
 
-For hosted production deployments, use [`.env.production.example`](../.env.production.example) as an empty template in your host secret manager.
+For hosted Railway deployments and optional Telegram bot setup, see [`docs/DEPLOY.md`](DEPLOY.md) and [`.env.production.example`](../.env.production.example).
 
 ---
 

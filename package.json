@@ -24,6 +24,8 @@
     "doctor": "tsx scripts/doctor.ts",
     "smoke:coingecko": "tsx scripts/smoke-coingecko.ts",
     "smoke:mcp": "tsx scripts/smoke-mcp.ts",
+    "dev": "tsx scripts/dev-all.ts",
+    "dev:all": "tsx scripts/dev-all.ts --with-daemon",
     "dev:daemon": "npm run dev --workspace=apps/daemon",
     "dev:mcp": "npm run dev --workspace=apps/mcp-server",
     "dev:web": "npm run dev --workspace=apps/web",
