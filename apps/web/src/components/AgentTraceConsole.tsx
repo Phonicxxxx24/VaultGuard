@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
+import { TermTooltip } from '@/components/TermTooltip';
 import type {
   ConsoleActionLogEntry,
   ConsoleProposalSummary,
@@ -160,9 +161,12 @@ export function AgentTraceConsole({
               Autonomous Agent Trace &amp; Onchain Execution Console
             </h2>
           </div>
-          <p className="mt-0.5 text-sm text-[var(--vg-ink-secondary)]">
-            Monitor -&gt; Deterministic Reason -&gt; Initiate-Only Squads v4 Proposal &amp;
-            Cryptographic Guardrail Proof.
+          <p className="mt-0.5 flex flex-wrap items-center gap-1 text-sm text-[var(--vg-ink-secondary)]">
+            <span>
+              Monitor -&gt; Deterministic Reason -&gt; Initiate-Only Squads v4 Proposal &amp;
+              Cryptographic Guardrail Proof.
+            </span>
+            <TermTooltip term="Initiate-only" label="Initiate-only" />
           </p>
         </div>
 

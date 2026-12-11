@@ -273,6 +273,7 @@ export function sanitizeRpcErrorText(raw: string): string {
     'TELEGRAM_BOT_TOKEN',
     'COINGECKO_PRO_API_KEY',
     'COINGECKO_DEMO_API_KEY',
+    'DEMO_ACTION_TOKEN',
     'DEMO_TOKEN',
     'MCP_DEMO_TOKEN',
   ]) {

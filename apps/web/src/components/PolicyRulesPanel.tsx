@@ -1,6 +1,15 @@
 'use client';
 
-import { AlertTriangle, Ban, CheckCircle2, FileCode2, Info, ShieldAlert } from 'lucide-react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  ChevronDown,
+  FileCode2,
+  Info,
+  ShieldAlert,
+} from 'lucide-react';
+import { TermTooltip } from '@/components/TermTooltip';
 import type {
   OperatingMode,
   PolicyConfig,
@@ -78,13 +87,17 @@ export function PolicyRulesPanel({
   const rules = evaluation?.policyEvaluation.rules ?? [];
   const trancheSummary = evaluation?.trancheSummary ?? null;
   const volatileAssets = evaluation?.valuation.assets.filter((a) => !a.isStablecoin) ?? [];
+  const brokenRulesCount = rules.filter(
+    (r) => r.status === 'BREACH' || r.status === 'BLOCKED' || r.status === 'UNVERIFIED',
+  ).length;
 
   return (
     <section className="vg-glass-panel p-5 sm:p-6">
       <div className="flex flex-col gap-3 border-b border-[var(--vg-border-soft)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-[var(--vg-ink)]">
-            Deterministic Policy Rules &amp; Liquidity-Safe Tranche Plan
+          <h2 className="flex flex-wrap items-center text-lg font-bold text-[var(--vg-ink)]">
+            <span>Deterministic Policy Rules &amp; Liquidity-Safe Tranche Plan</span>
+            <TermTooltip term="Tranche" label="Tranche" />
           </h2>
           <p className="mt-0.5 text-sm text-[var(--vg-ink-secondary)]">
             All thresholds evaluated in pure TypeScript with SHA-256 CoinGecko DataReceipt
@@ -110,8 +123,9 @@ export function PolicyRulesPanel({
       {/* Policy Guardrail Strip: 6 Core Controls */}
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <div className="vg-glass-subpanel px-3 py-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
-            Min Stable Runway
+          <div className="flex items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
+            <span>Min Stable Runway</span>
+            <TermTooltip term="Stablecoin Runway" label="Stablecoin Runway" />
           </div>
           <div className="mt-0.5 font-mono text-xs font-bold text-[var(--vg-ink)]">
             {policy ? `${policy.minStableRunwayMonths.toFixed(1)} mo` : '6.0 mo'}
@@ -126,24 +140,27 @@ export function PolicyRulesPanel({
           </div>
         </div>
         <div className="vg-glass-subpanel px-3 py-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
-            EXIT_RISK Gate
+          <div className="flex items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
+            <span>EXIT_RISK Gate</span>
+            <TermTooltip term="EXIT_RISK" label="EXIT_RISK" />
           </div>
           <div className="mt-0.5 font-mono text-xs font-bold text-[var(--vg-ink)]">
             GT&gt;={policy?.minGtScore ?? 40} · Top10&lt;={policy?.maxTop10HolderPct ?? 60}%
           </div>
         </div>
         <div className="vg-glass-subpanel px-3 py-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
-            PRICE_DIVERGENCE
+          <div className="flex items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
+            <span>PRICE_DIVERGENCE</span>
+            <TermTooltip term="Price Divergence" label="Price Divergence" />
           </div>
           <div className="mt-0.5 font-mono text-xs font-bold text-[var(--vg-ink)]">
             &lt;= {formatPct((policy?.maxSpotPoolDivergencePct ?? 0.05) * 100, 1)}
           </div>
         </div>
         <div className="vg-glass-subpanel px-3 py-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
-            Max Impact / Tranche
+          <div className="flex items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
+            <span>Max Impact / Tranche</span>
+            <TermTooltip term="Tranche" label="Tranche" />
           </div>
           <div className="mt-0.5 font-mono text-xs font-bold text-[var(--vg-ink)]">
             {policy ? formatPct(policy.maxImpactPerTranche * 100) : '1.50%'}
@@ -159,9 +176,22 @@ export function PolicyRulesPanel({
         </div>
       </div>
 
-      {/* Rules Table */}
-      <div className="mt-4 overflow-x-auto border-2 border-[var(--vg-border)] bg-[var(--vg-card)]">
-        <table className="w-full min-w-[760px] text-left text-[13px]">
+      {/* Rules Table (Collapsed by Default) */}
+      <details
+        data-collapsible-table="policy-rules"
+        className="group mt-4 border-2 border-[var(--vg-border)] bg-[var(--vg-card)]"
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-[var(--vg-mint-soft)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)] hover:bg-[var(--vg-subpanel)]">
+          <span>
+            Policy Rules Table ({rules.length} checks · {brokenRulesCount} broken)
+          </span>
+          <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+            <span>Expand / Collapse</span>
+            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="overflow-x-auto border-t-2 border-[var(--vg-border)]">
+          <table className="w-full min-w-[760px] text-left text-[13px]">
           <thead>
             <tr className="border-b-2 border-[var(--vg-border)] bg-[var(--vg-mint-soft)] text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)]">
               <th className="px-3.5 py-2.5">Policy Rule</th>
@@ -248,7 +278,8 @@ export function PolicyRulesPanel({
             )}
           </tbody>
         </table>
-      </div>
+        </div>
+      </details>
 
       {/* Effective Daily Volume Basis Breakdown */}
       {volatileAssets.length > 0 ? (
@@ -304,8 +335,21 @@ export function PolicyRulesPanel({
           ) : null}
         </div>
 
-        <div className="overflow-x-auto border-2 border-[var(--vg-border)] bg-[var(--vg-card)]">
-          <table className="w-full min-w-[780px] text-left text-[13px]">
+        <details
+          data-collapsible-table="tranche-plan"
+          className="group border-2 border-[var(--vg-border)] bg-[var(--vg-card)]"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-[var(--vg-mint-soft)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)] hover:bg-[var(--vg-subpanel)]">
+            <span>
+              Tranche Exit Plan Table ({trancheSummary?.plans.length ?? 0} asset plan(s))
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+              <span>Expand / Collapse</span>
+              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </span>
+          </summary>
+          <div className="overflow-x-auto border-t-2 border-[var(--vg-border)]">
+            <table className="w-full min-w-[780px] text-left text-[13px]">
             <thead>
               <tr className="border-b-2 border-[var(--vg-border)] bg-[var(--vg-mint-soft)] text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)]">
                 <th className="px-3.5 py-2.5">Asset &amp; Target Trim</th>
@@ -402,7 +446,8 @@ export function PolicyRulesPanel({
               )}
             </tbody>
           </table>
-        </div>
+          </div>
+        </details>
       </div>
 
       {/* Mainnet Read Mode Unsigned Proposal Preview */}

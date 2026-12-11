@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ExternalLink } from 'lucide-react';
 import { AgentTraceConsole } from '@/components/AgentTraceConsole';
+import { ConsoleSummaryBanner } from '@/components/ConsoleSummaryBanner';
 import { DataReceiptsDrawer } from '@/components/DataReceiptsDrawer';
 import { PolicyRulesPanel } from '@/components/PolicyRulesPanel';
 import { ProposalsList } from '@/components/ProposalsList';
@@ -797,6 +798,14 @@ export default function VaultGuardConsolePage() {
         onLockOperator={handleLockOperator}
         onResetDemo={() => void handleResetDemo()}
         devnetConfigured={devnetConfigured}
+      />
+
+      <ConsoleSummaryBanner
+        evaluation={evaluation}
+        proposals={proposals}
+        mode={mode}
+        isEvaluating={isEvaluating}
+        isStale={isStale || Boolean(unavailableReason)}
       />
 
       {mode === 'devnet' && !devnetConfigured ? (

@@ -6,11 +6,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Keypair } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockState = vi.hoisted(() => ({
   proposeRebalanceIfBreachedMock: vi.fn(),
   fetchSquadsMultisigAccountMock: vi.fn(),
+  checkSystemHealthMock: vi.fn(),
 }));
 
 vi.mock('@vaultguard/core', async (importOriginal) => {
@@ -19,6 +20,7 @@ vi.mock('@vaultguard/core', async (importOriginal) => {
     ...actual,
     proposeRebalanceIfBreached: mockState.proposeRebalanceIfBreachedMock,
     fetchSquadsMultisigAccount: mockState.fetchSquadsMultisigAccountMock,
+    checkSystemHealth: mockState.checkSystemHealthMock,
   };
 });
 
@@ -62,9 +64,28 @@ async function startTestMcpServer(options: {
 describe('Part 3 MCP Security & Guardrails (B4)', () => {
   const savedEnv = { ...process.env };
 
+  beforeEach(() => {
+    mockState.checkSystemHealthMock.mockResolvedValue({
+      status: 'ok',
+      service: 'vaultguard-mcp-server',
+      version: '0.1.0',
+      uptimeSeconds: 12,
+      storeWritable: true,
+      coinGeckoReachable: true,
+      rpcReachable: true,
+      timestampUtc: '2026-12-09T12:00:00.000Z',
+      checks: {
+        store: { ok: true },
+        coinGecko: { ok: true, cached: false },
+        rpc: { ok: true, mode: 'devnet', slot: 123456, cached: false },
+      },
+    });
+  });
+
   afterEach(async () => {
     mockState.proposeRebalanceIfBreachedMock.mockReset();
     mockState.fetchSquadsMultisigAccountMock.mockReset();
+    mockState.checkSystemHealthMock.mockReset();
     process.env = { ...savedEnv };
     while (cleanups.length > 0) {
       const fn = cleanups.pop()!;
@@ -85,9 +106,32 @@ describe('Part 3 MCP Security & Guardrails (B4)', () => {
 
     const healthRes = await fetch(`${baseUrl}/health`);
     expect(healthRes.status).toBe(200);
-    const healthJson = (await healthRes.json()) as { status: string; authEnabled: boolean };
+    const healthJson = (await healthRes.json()) as {
+      status: string;
+      authEnabled: boolean;
+      version: string;
+      uptimeSeconds: number;
+      storeWritable: boolean;
+      coinGeckoReachable: boolean;
+      rpcReachable: boolean;
+    };
     expect(healthJson.status).toBe('ok');
     expect(healthJson.authEnabled).toBe(true);
+    expect(healthJson.storeWritable).toBe(true);
+    expect(healthJson.coinGeckoReachable).toBe(true);
+    expect(healthJson.rpcReachable).toBe(true);
+    expect(typeof healthJson.version).toBe('string');
+    expect(typeof healthJson.uptimeSeconds).toBe('number');
+
+    const apiHealthRes = await fetch(`${baseUrl}/api/health`);
+    expect(apiHealthRes.status).toBe(200);
+    const apiHealthText = await apiHealthRes.text();
+    expect(apiHealthText).not.toContain(expectedToken);
+    const apiHealthJson = JSON.parse(apiHealthText) as typeof healthJson;
+    expect(apiHealthJson.status).toBe('ok');
+    expect(apiHealthJson.storeWritable).toBe(true);
+    expect(apiHealthJson.coinGeckoReachable).toBe(true);
+    expect(apiHealthJson.rpcReachable).toBe(true);
 
     const noAuthRes = await fetch(mcpUrl, {
       method: 'POST',

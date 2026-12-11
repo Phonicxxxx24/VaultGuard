@@ -165,3 +165,7 @@ pre,
   color: var(--vg-block-text);
   border: 1px solid var(--vg-block-border);
 }
+
+summary::-webkit-details-marker {
+  display: none;
+}

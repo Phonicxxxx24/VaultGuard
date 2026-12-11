@@ -26,6 +26,8 @@ import { receiptStore } from './receiptStore';
 export interface McpServerContext {
   isRemoteTransport: boolean;
   hasValidBearerToken: boolean;
+  webBaseUrl?: string;
+  fetchFn?: typeof globalThis.fetch;
 }
 
 export const COINGECKO_ATTRIBUTION = {
@@ -34,16 +36,128 @@ export const COINGECKO_ATTRIBUTION = {
   url: 'https://www.coingecko.com/en/api',
 } as const;
 
-function readDaemonRunsJsonl(limit: number): {
-  runs: Array<Record<string, unknown>>;
-  totalCount: number;
-} {
-  const store = createRunStore();
-  const res = store.readRuns(limit);
-  return {
-    runs: res.runs,
-    totalCount: res.totalCount,
-  };
+const WEB_RUNS_FETCH_TIMEOUT_MS = 5_000;
+
+type DaemonRunsReadResult =
+  | {
+      ok: true;
+      runs: Array<Record<string, unknown>>;
+      totalCount: number;
+      source: 'web_api' | 'run_store';
+    }
+  | {
+      ok: false;
+      reason: string;
+    };
+
+async function readDaemonRuns(
+  limit: number,
+  options?: {
+    webBaseUrl?: string;
+    fetchFn?: typeof globalThis.fetch;
+    timeoutMs?: number;
+  },
+): Promise<DaemonRunsReadResult> {
+  const rawBaseUrl = (options?.webBaseUrl ?? process.env['WEB_BASE_URL'] ?? '').trim();
+  if (!rawBaseUrl) {
+    const store = createRunStore();
+    const res = store.readRuns(limit);
+    return {
+      ok: true,
+      runs: res.runs,
+      totalCount: res.totalCount,
+      source: 'run_store',
+    };
+  }
+
+  let runsUrl: string;
+  try {
+    const parsed = new URL(rawBaseUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return {
+        ok: false,
+        reason: `Invalid WEB_BASE_URL protocol "${parsed.protocol}" (expected http or https).`,
+      };
+    }
+    const basePath = parsed.pathname.replace(/\/+$/, '');
+    runsUrl = `${parsed.origin}${basePath}/api/runs?limit=${limit}`;
+  } catch {
+    return {
+      ok: false,
+      reason: 'Invalid WEB_BASE_URL format.',
+    };
+  }
+
+  const fetchImpl = options?.fetchFn ?? globalThis.fetch;
+  const timeoutMs = options?.timeoutMs ?? WEB_RUNS_FETCH_TIMEOUT_MS;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    const response = await Promise.race([
+      fetchImpl(runsUrl, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      }),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error(`Request to /api/runs timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+      }),
+    ]);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        reason: `Web /api/runs returned HTTP ${response.status}.`,
+      };
+    }
+
+    const body = (await response.json()) as {
+      status?: unknown;
+      runs?: unknown;
+      totalCount?: unknown;
+      error?: unknown;
+    };
+
+    if (!body || body.status !== 'OK' || !Array.isArray(body.runs)) {
+      const errDetail =
+        typeof body?.error === 'string' && body.error.trim().length > 0
+          ? body.error.trim()
+          : 'Unexpected response payload from Web /api/runs.';
+      return {
+        ok: false,
+        reason: sanitizeRpcErrorText(errDetail),
+      };
+    }
+
+    const runs = body.runs.filter(
+      (item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object',
+    );
+    const totalCount =
+      typeof body.totalCount === 'number' && Number.isFinite(body.totalCount)
+        ? body.totalCount
+        : runs.length;
+
+    return {
+      ok: true,
+      runs,
+      totalCount,
+      source: 'web_api',
+    };
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      reason: sanitizeRpcErrorText(rawMsg),
+    };
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 function makeToolSuccess(summaryText: string, payload: Record<string, unknown>) {
@@ -582,7 +696,20 @@ export function createVaultGuardMcpServer(
     async ({ limit }) => {
       try {
         const effectiveLimit = limit ?? 10;
-        const { runs, totalCount } = readDaemonRunsJsonl(effectiveLimit);
+        const runsResult = await readDaemonRuns(effectiveLimit, {
+          webBaseUrl: context?.webBaseUrl,
+          fetchFn: context?.fetchFn,
+        });
+        if (!runsResult.ok) {
+          return makeToolError(`Agent activity runs unavailable: ${runsResult.reason}`, {
+            status: 'UNAVAILABLE',
+            endpoint: 'web.api.runs',
+            daemonRuns: [],
+            totalDaemonRuns: 0,
+            receipts: [] as DataReceipt[],
+          });
+        }
+        const { runs, totalCount, source: runsSource } = runsResult;
 
         const multisigAddr = process.env['SQUADS_DEVNET_MULTISIG_PDA']?.trim();
         let proposals: Awaited<ReturnType<typeof listSquadsProposals>> = [];
@@ -607,6 +734,7 @@ export function createVaultGuardMcpServer(
             `Agent activity: ${runs.length} recent daemon run(s) (${totalCount} total), ${proposals.length} Squads v4 proposal(s). Latest evaluation UNAVAILABLE (${evalOutcome.endpoint}: ${evalOutcome.reason}).`,
             {
               status: 'OK',
+              runsSource,
               daemonRuns: runs,
               totalDaemonRuns: totalCount,
               proposals,
@@ -628,6 +756,7 @@ export function createVaultGuardMcpServer(
 
         return makeToolSuccess(summaryText, {
           status: 'OK',
+          runsSource,
           daemonRuns: runs,
           totalDaemonRuns: totalCount,
           proposals,

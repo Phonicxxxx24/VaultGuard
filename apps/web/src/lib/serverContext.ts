@@ -96,12 +96,14 @@ export function sanitizeServerErrorMessage(err: unknown): {
     .replace(/\bAGENT_PROPOSER_SECRET_KEY\b/g, 'server agent proposer keypair')
     .replace(/\bDEMO_SIGNER_1_SECRET_KEY\b/g, 'server demo signer 1 keypair')
     .replace(/\bDEMO_SIGNER_2_SECRET_KEY\b/g, 'server demo signer 2 keypair')
+    .replace(/\bDEMO_ACTION_TOKEN\b/g, 'operator token')
     .replace(/\bDEMO_TOKEN\b/g, 'operator token')
     .replace(/\bOPERATOR_TOKEN\b/g, 'operator token')
     .replace(/\bMCP_DEMO_TOKEN\b/g, 'MCP bearer token')
     .replace(/\bTELEGRAM_BOT_TOKEN\b/g, 'server Telegram bot token');
 
   const secretEnvValues = [
+    process.env['DEMO_ACTION_TOKEN'],
     process.env['DEMO_TOKEN'],
     process.env['OPERATOR_TOKEN'],
     process.env['MCP_DEMO_TOKEN'],

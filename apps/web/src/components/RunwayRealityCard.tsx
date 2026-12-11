@@ -1,6 +1,15 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, Clock, Layers, ShieldAlert, TrendingDown } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Layers,
+  ShieldAlert,
+  TrendingDown,
+} from 'lucide-react';
+import { TermTooltip } from '@/components/TermTooltip';
 import type { OperatingMode, TreasuryEvaluationResult } from '@/lib/consoleTypes';
 import {
   formatMonths,
@@ -194,12 +203,15 @@ export function RunwayRealityCard({
               Burn: {formatUsd(policyEval.monthlyBurnUsd, 0)}/mo
             </span>
           ) : null}
-          <span
-            data-mode={mode}
-            className={`inline-flex items-center gap-1.5 border-2 px-3 py-1 text-xs font-bold tracking-wide ${statusPill.className}`}
-          >
-            {statusPill.icon}
-            <span>{statusPill.label}</span>
+          <span className="inline-flex items-center gap-1">
+            <span
+              data-mode={mode}
+              className={`inline-flex items-center gap-1.5 border-2 px-3 py-1 text-xs font-bold tracking-wide ${statusPill.className}`}
+            >
+              {statusPill.icon}
+              <span>{statusPill.label}</span>
+            </span>
+            <TermTooltip term="BREACH" label="BREACH" />
           </span>
         </div>
       </div>
@@ -223,7 +235,10 @@ export function RunwayRealityCard({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[var(--vg-ink-secondary)]">Stablecoin Runway</span>
+              <span className="inline-flex items-center text-[var(--vg-ink-secondary)]">
+                <span>Stablecoin Runway</span>
+                <TermTooltip term="Stablecoin Runway" label="Stablecoin Runway" />
+              </span>
               <span className="font-mono font-semibold text-[var(--vg-ink)]">
                 {policyEval ? formatMonths(policyEval.stableRunwayMonths) : '—'} (
                 {valuation ? formatUsd(valuation.stablePaperUsd, 0) : '—'})
@@ -231,8 +246,9 @@ export function RunwayRealityCard({
             </div>
             {paperReceiptIds.length > 0 ? (
               <div className="pt-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-muted)]">
-                  Input Receipts
+                <div className="flex items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--vg-ink-muted)]">
+                  <span>Input Receipts</span>
+                  <TermTooltip term="Receipt" label="Receipt" />
                 </div>
                 <ReceiptChipsRow
                   receiptIds={paperReceiptIds}
@@ -246,7 +262,10 @@ export function RunwayRealityCard({
         {/* Card 2: Realizable Liquidity-Adjusted Runway */}
         <div className="border-2 border-[var(--vg-border)] bg-[var(--vg-mint-soft)] p-4">
           <div className="flex items-center justify-between text-xs font-bold text-[var(--vg-ink)] sm:text-sm">
-            <span>Realizable Liquidity-Adjusted Runway</span>
+            <span className="inline-flex items-center">
+              <span>Realizable Liquidity-Adjusted Runway</span>
+              <TermTooltip term="Realizable" label="Realizable" />
+            </span>
             <span className="font-mono text-xs text-[var(--vg-ink-secondary)]">
               R<sub>i</sub> = L<sub>i</sub> ÷ 2
             </span>
@@ -284,7 +303,10 @@ export function RunwayRealityCard({
         {/* Card 3: Hidden Liquidity Haircut ($) */}
         <div className="vg-status-warn border-2 p-4">
           <div className="flex items-center justify-between text-xs font-bold sm:text-sm">
-            <span>Hidden Liquidity Haircut ($)</span>
+            <span className="inline-flex items-center">
+              <span>Hidden Liquidity Haircut ($)</span>
+              <TermTooltip term="Haircut" label="Haircut" />
+            </span>
             <TrendingDown className="h-4 w-4" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
@@ -318,10 +340,25 @@ export function RunwayRealityCard({
         </div>
       </div>
 
-      {/* Vault 0 Holdings Breakdown Table */}
+      {/* Vault 0 Holdings Breakdown Table (Collapsed by Default) */}
       {valuation && valuation.assets.length > 0 ? (
-        <div className="mt-5 overflow-x-auto border-2 border-[var(--vg-border)] bg-[var(--vg-card)]">
-          <table className="w-full min-w-[780px] text-left text-[13px]">
+        <details
+          data-collapsible-table="holdings"
+          className="group mt-5 border-2 border-[var(--vg-border)] bg-[var(--vg-card)]"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-[var(--vg-mint-soft)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)] hover:bg-[var(--vg-subpanel)]">
+            <span>
+              Asset Breakdown Table ({valuation.assets.length} holdings) · Paper{' '}
+              {formatUsd(valuation.paperTotalUsd, 0)} vs. Realizable{' '}
+              {formatUsd(valuation.realizableTotalUsd, 0)}
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+              <span>Expand / Collapse</span>
+              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </span>
+          </summary>
+          <div className="overflow-x-auto border-t-2 border-[var(--vg-border)]">
+            <table className="w-full min-w-[780px] text-left text-[13px]">
             <thead>
               <tr className="border-b-2 border-[var(--vg-border)] bg-[var(--vg-mint-soft)] text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)]">
                 <th className="px-3.5 py-2.5">Asset</th>
@@ -432,7 +469,8 @@ export function RunwayRealityCard({
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </details>
       ) : null}
     </section>
   );

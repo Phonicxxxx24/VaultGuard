@@ -24,7 +24,8 @@ For hosted production deployments, use [`.env.production.example`](../.env.produ
 | `WEB_PORT` | `3000` (used if `PORT` unset) | Fallback port for Next.js Web UI (`apps/web/scripts/run-next.mjs`) and alert console links. | No |
 | `MCP_PORT` | `4001` (used if `PORT` unset) | Fallback port for Streamable HTTP MCP server (`apps/mcp-server/src/index.ts`). | No |
 | `NEXT_PUBLIC_MCP_PUBLIC_URL` | `http://localhost:4001/mcp` | Public MCP URL displayed inside UI connection snippets (safe browser variable). | No |
-| `DATA_DIR` | `<repo>/data/runtime` | Directory for `RunStore` JSONL logs, `alert-state.json`, stale-restart caches, sessions, and polling lockfile. Mount a persistent volume here in containers. | No |
+| `WEB_BASE_URL` | *(unset)* | Server-side base URL for standalone MCP (`apps/mcp-server`) to fetch `GET {WEB_BASE_URL}/api/runs` instead of reading `RunStore` from disk (leave unset locally or when sharing `DATA_DIR`). | No |
+| `DATA_DIR` | `./data/runtime` | Directory for `RunStore` JSONL logs, `alert-state.json`, stale-restart caches, sessions, and polling lockfile (created automatically if missing). Mount a persistent volume at `/data` on Railway (`DATA_DIR=/data`); Railway volumes mount to one service only, so a separate MCP service should set `WEB_BASE_URL` instead. | No |
 | `SOLANA_RPC_URL` | *(unset)* | Optional global Solana RPC override for both Devnet/Mainnet (keep out of client code; if using a keyed Helius/QuickNode URL, treat it as a secret). | **Yes** (if keyed URL) |
 | `SOLANA_DEVNET_RPC_URL` | `https://api.devnet.solana.com` | Devnet RPC endpoint when `SOLANA_RPC_URL` is unset. | **Yes** (if keyed URL) |
 | `SOLANA_MAINNET_RPC_URL` | `https://api.mainnet-beta.solana.com` | Mainnet RPC endpoint when `SOLANA_RPC_URL` is unset. | **Yes** (if keyed URL) |
@@ -43,8 +44,9 @@ For hosted production deployments, use [`.env.production.example`](../.env.produ
 | :--- | :--- | :--- | :--- |
 | `TRUST_PROXY` | `false` (set `true` on hosted proxies) | Enables trusted `X-Forwarded-For` (rightmost N hops) and `X-Forwarded-Proto` handling. | No |
 | `PUBLIC_ACTIONS` | `readonly` when `NODE_ENV=production`; else `full` | Controls Devnet write/proof routes on web console (`readonly` requires `x-demo-token`, `limited` caps 1 action/60s & max 3 Active proposals, `full` is unrestricted). | No |
-| `DEMO_TOKEN` | *(unset)* | Server-side operator token sent via `x-demo-token` (or `Operator Unlock` popover) to unlock mutating Devnet actions & `POST /api/admin/reset`. | **Yes** |
-| `OPERATOR_TOKEN` | *(unset)* | Optional alias checked after `DEMO_TOKEN` if `DEMO_TOKEN` is unset. | **Yes** |
+| `DEMO_TOKEN` | *(unset)* | Primary operator token sent via `x-demo-token` (or `Operator Unlock` popover) to unlock mutating Devnet actions & `POST /api/admin/reset` when `PUBLIC_ACTIONS=readonly`. | **Yes** |
+| `DEMO_ACTION_TOKEN` | *(unset)* | Compatibility alias for `DEMO_TOKEN` (either env var is accepted). | **Yes** |
+| `OPERATOR_TOKEN` | *(unset)* | Legacy alias checked if neither `DEMO_TOKEN` nor `DEMO_ACTION_TOKEN` is set. | **Yes** |
 | `MCP_DEMO_TOKEN` | *(unset)* | Bearer token for `apps/mcp-server` (`401` if unset/mismatch when set). Also enables non-`dryRun` remote MCP tool calls and acts as last fallback for `DEMO_TOKEN`. | **Yes** |
 | `MCP_RATE_LIMIT_MAX` | `30` | Requests/min per IP limit on MCP `POST /mcp`. | No |
 | `WEB_RATE_LIMIT_READ_MAX` | `60` | Requests/min per IP limit on web read endpoints (`/api/evaluate`, `/api/proposals`, `/api/runs`, `/api/operator`). | No |

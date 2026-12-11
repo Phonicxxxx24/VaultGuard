@@ -35,19 +35,23 @@ export function getPublicActionsMode(): PublicActionsMode {
   return process.env['NODE_ENV'] === 'production' ? 'readonly' : 'full';
 }
 
-export function getConfiguredDemoToken(): string | null {
-  const candidates = [
-    process.env['DEMO_TOKEN'],
-    process.env['OPERATOR_TOKEN'],
-    process.env['MCP_DEMO_TOKEN'],
-  ];
-  for (const val of candidates) {
-    const trimmed = val?.trim();
-    if (trimmed && trimmed.length > 0) {
-      return trimmed;
-    }
+export function getConfiguredDemoTokens(): string[] {
+  const primary = [process.env['DEMO_TOKEN'], process.env['DEMO_ACTION_TOKEN']]
+    .map((v) => v?.trim() ?? '')
+    .filter((v) => v.length > 0);
+
+  if (primary.length > 0) {
+    return Array.from(new Set(primary));
   }
-  return null;
+
+  const fallbacks = [process.env['OPERATOR_TOKEN'], process.env['MCP_DEMO_TOKEN']]
+    .map((v) => v?.trim() ?? '')
+    .filter((v) => v.length > 0);
+  return Array.from(new Set(fallbacks));
+}
+
+export function getConfiguredDemoToken(): string | null {
+  return getConfiguredDemoTokens()[0] ?? null;
 }
 
 export function constantTimeTokenEqual(expected: string, provided: string): boolean {
@@ -128,11 +132,12 @@ export interface DemoTokenCheckResult {
 }
 
 export function verifyDemoTokenRequest(request: Request): DemoTokenCheckResult {
-  const configured = getConfiguredDemoToken();
+  const configuredTokens = getConfiguredDemoTokens();
+  const tokenConfigured = configuredTokens.length > 0;
   const providedRaw = request.headers.get('x-demo-token')?.trim() ?? '';
   if (!providedRaw) {
     return {
-      tokenConfigured: configured !== null,
+      tokenConfigured,
       provided: false,
       valid: false,
       insecureHttp: false,
@@ -141,16 +146,18 @@ export function verifyDemoTokenRequest(request: Request): DemoTokenCheckResult {
 
   if (isInsecureHttpInProduction(request)) {
     return {
-      tokenConfigured: configured !== null,
+      tokenConfigured,
       provided: true,
       valid: false,
       insecureHttp: true,
     };
   }
 
-  const valid = configured !== null && constantTimeTokenEqual(configured, providedRaw);
+  const valid =
+    tokenConfigured &&
+    configuredTokens.some((expected) => constantTimeTokenEqual(expected, providedRaw));
   return {
-    tokenConfigured: configured !== null,
+    tokenConfigured,
     provided: true,
     valid,
     insecureHttp: false,

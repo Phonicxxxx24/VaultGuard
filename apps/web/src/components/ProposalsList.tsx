@@ -1,7 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Clock, Copy, ExternalLink, RefreshCw, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import {
   SQUADS_BACKUP_APP_URL,
   type ConsoleProposalSummary,
@@ -53,6 +63,7 @@ export function ProposalsList({
 }: ProposalsListProps) {
   const [copiedPda, setCopiedPda] = useState<string | null>(null);
   const isOperatorLocked = publicActions === 'readonly' && !operatorUnlocked;
+  const activeCount = proposals.filter((p) => p.status === 'Active').length;
 
   const handleCopy = async (value: string) => {
     try {
@@ -220,8 +231,22 @@ export function ProposalsList({
             'Direct Vault PDA provided; enter a Squads v4 Multisig PDA to list onchain proposals.'}
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto border-2 border-[var(--vg-border)] bg-[var(--vg-card)]">
-          <table className="w-full min-w-[880px] text-left text-[13px]">
+        <details
+          data-collapsible-table="proposals"
+          className="group mt-4 border-2 border-[var(--vg-border)] bg-[var(--vg-card)]"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-[var(--vg-mint-soft)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)] hover:bg-[var(--vg-subpanel)]">
+            <span>
+              Onchain Squads v4 Proposals Table ({proposals.length} proposal(s) · {activeCount}{' '}
+              Active)
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+              <span>Expand / Collapse</span>
+              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </span>
+          </summary>
+          <div className="overflow-x-auto border-t-2 border-[var(--vg-border)]">
+            <table className="w-full min-w-[880px] text-left text-[13px]">
             <thead>
               <tr className="border-b-2 border-[var(--vg-border)] bg-[var(--vg-mint-soft)] text-xs font-bold uppercase tracking-wider text-[var(--vg-ink)]">
                 <th className="px-3.5 py-2.5">Tx #</th>
@@ -391,7 +416,8 @@ export function ProposalsList({
               )}
             </tbody>
           </table>
-        </div>
+          </div>
+        </details>
       )}
     </section>
   );

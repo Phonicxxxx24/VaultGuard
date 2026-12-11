@@ -9,7 +9,8 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20",
+    "npm": ">=10.0.0"
   },
   "scripts": {
     "check:secrets": "tsx scripts/check-secrets.ts",
@@ -25,7 +26,9 @@
     "smoke:mcp": "tsx scripts/smoke-mcp.ts",
     "dev:daemon": "npm run dev --workspace=apps/daemon",
     "dev:mcp": "npm run dev --workspace=apps/mcp-server",
-    "dev:web": "npm run dev --workspace=apps/web"
+    "dev:web": "npm run dev --workspace=apps/web",
+    "start:all": "tsx scripts/start-all.ts",
+    "start:mcp": "npm run start --workspace=apps/mcp-server"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

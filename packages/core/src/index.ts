@@ -11,6 +11,7 @@ export * from './solana/vaultReader';
 export * from './solana/squadsClient';
 export * from './solana/guardrailProof';
 export * from './solana/demoReset';
+export * from './storage/healthCheck';
 export * from './storage/runStore';
 export * from './storage/secretScan';
 export * from './notify/telegram';

@@ -40,6 +40,9 @@ const restArgs = rawArgs.slice(1);
 const hasExplicitPort = restArgs.some(
   (arg) => arg === '-p' || arg === '--port' || arg.startsWith('--port='),
 );
+const hasExplicitHost = restArgs.some(
+  (arg) => arg === '-H' || arg === '--hostname' || arg.startsWith('--hostname='),
+);
 
 const rawPort = process.env['PORT']?.trim() || process.env['WEB_PORT']?.trim() || '3000';
 const resolvedPort = Number(rawPort);
@@ -47,8 +50,18 @@ const portStr =
   Number.isFinite(resolvedPort) && resolvedPort > 0 && resolvedPort <= 65535
     ? String(Math.floor(resolvedPort))
     : '3000';
+const hostArgs =
+  subcommand === 'start' && !hasExplicitHost
+    ? ['-H', process.env['HOST']?.trim() || '0.0.0.0']
+    : [];
 
-const nextArgs = [nextBin, subcommand, ...(hasExplicitPort ? [] : ['-p', portStr]), ...restArgs];
+const nextArgs = [
+  nextBin,
+  subcommand,
+  ...hostArgs,
+  ...(hasExplicitPort ? [] : ['-p', portStr]),
+  ...restArgs,
+];
 const child = spawn(process.execPath, nextArgs, {
   cwd: process.cwd(),
   stdio: 'inherit',

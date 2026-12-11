@@ -18,6 +18,7 @@ import {
   Unlock,
   X,
 } from 'lucide-react';
+import { TermTooltip } from '@/components/TermTooltip';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import {
   COINGECKO_ATTRIBUTION_URL,
@@ -358,19 +359,22 @@ export function TreasuryStatusHeader({
               <span>Connect AI Chatbot (MCP)</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenReceipts}
-              className="vg-btn-mint inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold"
-            >
-              <Database className="h-3.5 w-3.5" />
-              <span>Data Receipts ({receiptsCount})</span>
-              {bundleSha256 ? (
-                <span className="border border-[var(--vg-border)] bg-[var(--vg-panel)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vg-ink)]">
-                  {bundleSha256.slice(0, 8)}
-                </span>
-              ) : null}
-            </button>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onOpenReceipts}
+                className="vg-btn-mint inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold"
+              >
+                <Database className="h-3.5 w-3.5" />
+                <span>Data Receipts ({receiptsCount})</span>
+                {bundleSha256 ? (
+                  <span className="border border-[var(--vg-border)] bg-[var(--vg-panel)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vg-ink)]">
+                    {bundleSha256.slice(0, 8)}
+                  </span>
+                ) : null}
+              </button>
+              <TermTooltip term="Receipt" label="Receipt" />
+            </div>
           </div>
         </div>
 
@@ -519,6 +523,7 @@ export function TreasuryStatusHeader({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--vg-ink-secondary)]">
                 <span>Live Onchain Agent Permission</span>
+                <TermTooltip term="Initiate-only" label="Initiate-only" />
                 {agentPermission?.checkedOnchain ? (
                   <span className="border border-[var(--vg-border-soft)] bg-[var(--vg-panel)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vg-ink)]">
                     Solana RPC
@@ -615,8 +620,9 @@ export function TreasuryStatusHeader({
         <div className="mt-3 flex flex-col gap-2 border-t border-[var(--vg-border-soft)] pt-3 sm:flex-row sm:items-center sm:justify-between">
           {mode === 'devnet' ? (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="vg-mint-surface px-2 py-0.5 text-[11px] font-semibold text-[var(--vg-ink)]">
-                Devnet-to-Mainnet Feed Mapping
+              <span className="vg-mint-surface inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-[var(--vg-ink)]">
+                <span>Devnet-to-Mainnet Feed Mapping</span>
+                <TermTooltip term="Devnet feed mapping" label="Devnet feed mapping" />
               </span>
               {displayMappings.map((mapping) => (
                 <span
@@ -639,9 +645,12 @@ export function TreasuryStatusHeader({
               <span className="vg-mint-surface px-2 py-0.5 text-[11px] font-semibold text-[var(--vg-ink)]">
                 Mainnet Read-Only Mode
               </span>{' '}
-              <span className="ml-1.5">
-                Reads live Mainnet Squads Vault 0 holdings + direct Mainnet CoinGecko pools (no
-                signing keys required).
+              <span className="ml-1.5 inline-flex items-center gap-1">
+                <span>
+                  Reads live Mainnet Squads Vault 0 holdings + direct Mainnet CoinGecko pools (no
+                  Devnet feed mapping or signing keys required).
+                </span>
+                <TermTooltip term="Devnet feed mapping" label="Devnet feed mapping" />
               </span>
             </div>
           )}

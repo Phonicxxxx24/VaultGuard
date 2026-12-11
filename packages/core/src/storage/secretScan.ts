@@ -12,6 +12,7 @@ export const SERVER_ONLY_SECRETS = [
   ['DEMO', 'SIGNER', '2', 'SECRET', 'KEY'].join('_'),
   ['TELEGRAM', 'BOT', 'TOKEN'].join('_'),
   ['MCP', 'DEMO', 'TOKEN'].join('_'),
+  ['DEMO', 'ACTION', 'TOKEN'].join('_'),
   ['DEMO', 'TOKEN'].join('_'),
   ['OPERATOR', 'TOKEN'].join('_'),
   ['SOLANA', 'RPC', 'URL'].join('_'),

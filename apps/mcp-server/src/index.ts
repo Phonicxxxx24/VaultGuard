@@ -5,7 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
-import { createRunStore, findWorkspaceRootDir } from '@vaultguard/core';
+import {
+  checkSystemHealth,
+  createRunStore,
+  findWorkspaceRootDir,
+  getProcessHealthLite,
+} from '@vaultguard/core';
 import dotenv from 'dotenv';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { createVaultGuardMcpServer } from './tools';
@@ -117,6 +122,8 @@ export interface CreateMcpHttpAppOptions {
   demoToken?: string;
   trustProxy?: boolean | number;
   dataDir?: string;
+  webBaseUrl?: string;
+  fetchFn?: typeof globalThis.fetch;
 }
 
 export function createMcpHttpApp(options?: CreateMcpHttpAppOptions): {
@@ -204,15 +211,50 @@ export function createMcpHttpApp(options?: CreateMcpHttpAppOptions): {
     next();
   };
 
-  app.get('/health', (_req: Request, res: Response) => {
-    res.json({
-      status: 'ok',
-      service: 'vaultguard-mcp-server',
-      activeSessions: sessions.size,
-      authEnabled: Boolean((options?.demoToken ?? process.env['MCP_DEMO_TOKEN'] ?? '').trim()),
-      rateLimitPerMin: maxRequestsPerWindow,
-      timestampUtc: new Date().toISOString(),
-    });
+  const sendHealthJson = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const lite = req.query['lite'] === '1' || req.query['lite'] === 'true';
+      if (lite) {
+        res.status(200).json(getProcessHealthLite());
+        return;
+      }
+
+      const fresh = req.query['fresh'] === '1' || req.query['fresh'] === 'true';
+      const strict = req.query['strict'] === 'true';
+      const report = await checkSystemHealth({
+        service: 'vaultguard-mcp-server',
+        dataDir: options?.dataDir,
+        fresh,
+      });
+      const httpStatus =
+        !report.storeWritable || (strict && report.status !== 'ok') ? 503 : 200;
+      res.status(httpStatus).json({
+        ...report,
+        activeSessions: sessions.size,
+        authEnabled: Boolean((options?.demoToken ?? process.env['MCP_DEMO_TOKEN'] ?? '').trim()),
+        rateLimitPerMin: maxRequestsPerWindow,
+      });
+    } catch (err) {
+      res.status(503).json({
+        status: 'unhealthy',
+        service: 'vaultguard-mcp-server',
+        version: '0.1.0',
+        uptimeSeconds: Math.floor(process.uptime()),
+        storeWritable: false,
+        coinGeckoReachable: false,
+        rpcReachable: false,
+        timestampUtc: new Date().toISOString(),
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
+  app.get('/api/health', (req: Request, res: Response) => {
+    void sendHealthJson(req, res);
+  });
+
+  app.get('/health', (req: Request, res: Response) => {
+    void sendHealthJson(req, res);
   });
 
   app.get('/llms.txt', (_req: Request, res: Response) => {
@@ -237,6 +279,8 @@ export function createMcpHttpApp(options?: CreateMcpHttpAppOptions): {
         const server = createVaultGuardMcpServer({
           isRemoteTransport: true,
           hasValidBearerToken,
+          webBaseUrl: options?.webBaseUrl,
+          fetchFn: options?.fetchFn,
         });
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
@@ -344,6 +388,7 @@ export function resolveMcpPort(explicitPort?: number): number {
 export async function startMcpHttpServer(
   port?: number,
   options?: CreateMcpHttpAppOptions,
+  host = process.env['HOST']?.trim() || '0.0.0.0',
 ): Promise<{
   server: Server;
   port: number;
@@ -353,7 +398,7 @@ export async function startMcpHttpServer(
   const { app, closeAllSessions } = createMcpHttpApp(options);
 
   return new Promise((resolve, reject) => {
-    const httpServer = app.listen(targetPort, () => {
+    const httpServer = app.listen(targetPort, host, () => {
       const address = httpServer.address();
       const boundPort =
         typeof address === 'object' && address !== null ? address.port : targetPort;
