@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node -e \"import('node:fs').then(fs => fs.rmSync('.next-dev', { recursive: true, force: true }))\"",
+    "predev": "node scripts/clean-next.mjs .next-dev",
     "dev": "node scripts/run-next.mjs dev",
-    "prebuild": "node -e \"import('node:fs').then(fs => fs.rmSync('.next', { recursive: true, force: true }))\"",
+    "prebuild": "node scripts/clean-next.mjs .next",
     "build": "next build",
     "start": "node scripts/run-next.mjs start",
     "lint": "next lint",
