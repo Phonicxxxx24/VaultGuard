@@ -13,8 +13,9 @@ Most DAO treasury trackers value tokens on paper (`q × p`) and ignore Solana DE
 
 ## Live URL & Demo Video
 
-- **Live URL:** Pending final Railway deployment from this branch (see [Deploy on Railway](#deploy-on-railway)).
-- **3-Minute Demo Video:** `[Add Demo Video URL Here]`
+- **Live Web App & Console:** [https://vaultguardweb-production.up.railway.app](https://vaultguardweb-production.up.railway.app) ([Operations Console](https://vaultguardweb-production.up.railway.app/console))
+- **Live MCP Server:** [`https://vaultguardmcp-server-production.up.railway.app/mcp`](https://vaultguardmcp-server-production.up.railway.app/mcp) ([`/llms.txt`](https://vaultguardmcp-server-production.up.railway.app/llms.txt))
+- **3-Minute Demo Video:** [https://youtu.be/uq8bn0O8bQY](https://youtu.be/uq8bn0O8bQY)
 - **Squads v4 Program:** [`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`](https://explorer.solana.com/address/SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf) · **Market Data:** [CoinGecko API](https://www.coingecko.com/en/api)
 
 ---
@@ -62,8 +63,9 @@ VaultGuard follows a strict **Monitor → Deterministic Reason → Initiate-Only
 
 ### 1. Live URL *(Zero Setup)*
 
-- **Live Operations Console:** Pending Railway deploy URL (see [Deploy on Railway](#deploy-on-railway)).
-- Inspect any live Solana Mainnet Squads v4 Multisig PDA in **Mainnet Read Mode**, review plain-English policy summaries, and audit SHA-256 `DataReceipt` provenance bundles directly in the browser (`PUBLIC_ACTIONS=readonly`).
+- **Live Operations Console:** [https://vaultguardweb-production.up.railway.app/console](https://vaultguardweb-production.up.railway.app/console)
+- **Live MCP Endpoint:** `https://vaultguardmcp-server-production.up.railway.app/mcp` (open read/simulation access; remote write tools force `dryRun: true`)
+- Inspect any live Solana Mainnet Squads v4 Multisig PDA in **Mainnet Read Mode**, test the live Devnet sandbox directly (`PUBLIC_ACTIONS=limited`: 1 mutating action/60s, max 3 Active proposals — no password required), and audit SHA-256 `DataReceipt` provenance bundles in the browser.
 
 ### 2. Read-Only Local with One CoinGecko Key *(Mainnet Read Mode in 60s)*
 
@@ -107,8 +109,8 @@ npm run demo:reset   # Re-settle Active Devnet proposals & top up Vault 0 balanc
 
 ## Verify It Works in 60 Seconds
 
-- **Mainnet Read Mode (Path 1 or 2):** Open `http://localhost:3000/console`, switch to **`Mainnet Read Mode`**, paste a real public Mainnet Squads v4 Multisig PDA (for example from [`app.squads.so`](https://app.squads.so)), click **`Inspect Mainnet PDA`**, and inspect **Paper vs. Realizable Runway**, **Liquidity Haircut**, and clickable SHA-256 **`DataReceipts`**.
-- **Devnet Guardrail Proof (Path 3):** On `/console` in Devnet mode, click **`2. Draft Tranche 1 Proposal`**, then click **`3. Test Agent Self-Approval`** to verify Solana rejects the `Mask 1` agent with `Unauthorized (6004)`—and optionally click **`Demo 2/2 Human Approve & Execute`** to settle onchain.
+- **Mainnet Read Mode (Path 1 or 2):** Open [the live console](https://vaultguardweb-production.up.railway.app/console) (or `http://localhost:3000/console`), switch to **`Mainnet Read Mode`**, paste the verified live Mainnet Squads v4 Multisig PDA **`4rkCCvpqWVoEgyB5ySUPkwFBWPFZhN2jjmoLF2E5SzYo`** (a real 2-of-5 Mainnet multisig with an active `Mask: 1` member onchain), click **`Inspect Mainnet PDA`**, and inspect **Paper vs. Realizable Runway**, the **Hidden Liquidity Haircut**, **`BREACH · EXIT BLOCKED`**, and clickable SHA-256 **`DataReceipts`**.
+- **Devnet Guardrail Proof (Path 1 or 3):** On `/console` in **Devnet Live Sandbox**, click **`2. Draft Tranche 1 Proposal`**, then click **`3. Test Agent Self-Approval`** to verify Solana rejects the `Mask 1` agent with `Unauthorized (6004)`—and optionally click **`Demo 2/2 Human Approve & Execute`** to settle onchain.
 
 ---
 
@@ -155,14 +157,16 @@ VaultGuard integrates natively with **Squads v4 (`SQDS4ep65T869zMMBKyuUq6aD6EgTu
 
 ## MCP Client Setup (Agentic Integration)
 
-`apps/mcp-server` exposes Streamable HTTP (`POST/GET/DELETE /mcp`), `GET /llms.txt`, `GET /api/health`, and `stdio` transport with **6 tools** (`evaluate_treasury_policy`, `simulate_liquidity_tranches`, `draft_squads_rebalance_proposal`, `verify_agent_guardrail`, `list_squads_proposals`, `get_agent_activity`) plus `receipt://{id}` resources:
+`apps/mcp-server` exposes Streamable HTTP (`POST/GET/DELETE /mcp`), `GET /llms.txt`, `GET /api/health`, and `stdio` transport with **6 tools** (`evaluate_treasury_policy`, `simulate_liquidity_tranches`, `draft_squads_rebalance_proposal`, `verify_agent_guardrail`, `list_squads_proposals`, `get_agent_activity`) plus `receipt://{id}` resources.
+
+**Hosted MCP (`https://vaultguardmcp-server-production.up.railway.app/mcp`) or Local (`http://localhost:4001/mcp`):**
 
 ```json
 {
   "mcpServers": {
     "vaultguard": {
       "type": "http",
-      "url": "http://localhost:4001/mcp"
+      "url": "https://vaultguardmcp-server-production.up.railway.app/mcp"
     }
   }
 }
@@ -208,8 +212,23 @@ npm run test:e2e --workspace=packages/core # Live Solana Devnet Squads v4 E2E te
 
 ---
 
-## What Was Built During the Hackathon
+## What Was Built During the Hackathon *(Dec 6–13, 2026)*
+
+VaultGuard was built from scratch starting **December 6, 2026** (100% built within the December 1+ hackathon window):
 
 - **`packages/core`:** Deterministic AMM liquidity/tranche engine, SHA-256 `DataReceipt` provenance, `@coingecko/coingecko-typescript` SDK integration, rate-limited Solana RPC + Squads v4 `Mask: 1` proposer & `Unauthorized (6004)` proof, atomic `RunStore`, and health probes.
 - **`apps/web`:** Overview (`/`) and Agent Operations Console (`/console`) with Mainnet Read Mode, plain-English summary banner, 10 `?` tooltips, collapsible tables, `Operator Unlock`, proxy-aware rate limiting, stale-snapshot banners, and CoinGecko attribution.
 - **`apps/daemon` & `apps/mcp-server`:** Autonomous cooldown-deduplicated daemon with JSONL trace & optional two-way Telegram bot, plus Streamable HTTP (`/mcp`, `/llms.txt`) and `stdio` MCP server exposing 6 deterministic tools and `receipt://{id}` resources.
+
+---
+
+## Screenshots
+
+*(Overview showcase appears at the top; below are live captures from the deployed Railway console.)*
+
+1. **Devnet Operations Console — Mask 1 Guardrail, Plain-English Summary & Liquidity Haircut:**  
+   ![Devnet Console Runway and Haircut](docs/screenshots/console-devnet-runway.png)
+2. **Mainnet Read Mode — Live Audit of 2-of-5 Squads v4 Multisig (`4rkCCvpq...`):**  
+   ![Mainnet Read Mode Liquidity Audit](docs/screenshots/console-mainnet-read-mode.png)
+3. **SHA-256 CoinGecko & Solana `DataReceipts` Provenance Drawer:**  
+   ![CoinGecko DataReceipts Drawer](docs/screenshots/console-receipts-drawer.png)
