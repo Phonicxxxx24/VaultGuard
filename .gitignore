@@ -17,3 +17,8 @@ data/runtime/
 policy.config.json
 *.tsbuildinfo
 *.log
+AGENTS.md
+SPEC.md
+PHASE_PROMPTS.md
+PROGRESS.md
+docs/AUDIT.md
